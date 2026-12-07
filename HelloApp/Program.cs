@@ -1,0 +1,4 @@
+using MyLib;    // подключение пространства имен из библиотеки классов
+
+Person tom = new("Tom");
+tom.Print();    // Name: Tom
