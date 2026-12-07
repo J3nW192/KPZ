@@ -33,14 +33,16 @@ internal sealed class WorkshopForm : Form
         FlatStyle = FlatStyle.Flat, Padding = new Padding(10, 4, 10, 4)
     };
 
+    private readonly List<Flashlight> prototypes = [];
+    private readonly List<FlashlightCopy> copies = [];
     private AssemblyDirector director = null!;
 
     public WorkshopForm()
     {
         Text = "Будівельник ліхтарів";
         StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = new Size(790, 430);
-        MinimumSize = new Size(760, 430);
+        ClientSize = new Size(920, 430);
+        MinimumSize = new Size(900, 430);
         Font = new Font("Segoe UI", 10);
         BackColor = Color.FromArgb(243, 246, 247);
         ForeColor = Ink;
@@ -62,7 +64,16 @@ internal sealed class WorkshopForm : Form
         configuration.Items.AddRange(new object[] { "Кишеньковий", "Туристичний", "Майстерневий" });
         configuration.Margin = new Padding(3, 7, 12, 0);
         var reset = new Button { Text = "Почати спочатку", AutoSize = true, Padding = new Padding(8, 3, 8, 3) };
-        controls.Controls.AddRange(new Control[] { configuration, next, reset });
+        var copyButton = new Button
+        {
+            Text = "Копії ліхтарів", AutoSize = true, Enabled = false, Padding = new Padding(8, 3, 8, 3)
+        };
+        copyButton.Click += (_, _) =>
+        {
+            using var dialog = new CopiesForm(prototypes, copies);
+            dialog.ShowDialog(this);
+        };
+        controls.Controls.AddRange(new Control[] { configuration, next, reset, copyButton });
 
         var layout = new TableLayoutPanel
         {
@@ -95,7 +106,11 @@ internal sealed class WorkshopForm : Form
 
         next.Click += (_, _) =>
         {
-            director.Advance();
+            if (director.Advance() && director.Result is { } completed)
+            {
+                prototypes.Add(completed);
+                copyButton.Enabled = true;
+            }
             RenderAssembly();
         };
         reset.Click += (_, _) => StartAssembly();
@@ -160,7 +175,7 @@ internal sealed class WorkshopForm : Form
         progress.Value = completed;
         next.Enabled = director.Result is null;
         status.Text = director.Result is { } result
-            ? $"Готовий ліхтар — {result.Name.ToLowerInvariant()}"
+            ? $"Готовий ліхтар — {result.Name.ToLowerInvariant()}. Додано до прототипів."
             : $"Виконано кроків: {completed} із {AssemblyDirector.StepNames.Count}";
     }
 }
